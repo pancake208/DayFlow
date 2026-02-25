@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DayFlow Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* CSS Variables & Reset */
+        :root {
+            --bg: #0a0f1a; --bg-secondary: #111827; --fg: #f0f4f8; --fg-muted: #94a3b8;
+            --accent: #f59e0b; --accent-hover: #fbbf24; --card: rgba(30, 41, 59, 0.7); --card-hover: rgba(51, 65, 85, 0.8);
+            --border: rgba(255, 255, 255, 0.1); --success: #10b981; --warning: #f59e0b; --danger: #ef4444;
+            --glow: rgba(245, 158, 11, 0.2); --glass: rgba(255, 255, 255, 0.05);
+        }
+        [data-theme="light"] { --bg: #f8fafc; --bg-secondary: #ffffff; --fg: #0f172a; --fg-muted: #64748b; --accent: #d97706; --card: rgba(255, 255, 255, 0.8); --card-hover: #f1f5f9; --border: rgba(0, 0, 0, 0.1); --glow: rgba(217, 119, 6, 0.1); --glass: rgba(0,0,0,0.02); }
+        [data-theme="pastel"] { --bg: #fef7f0; --bg-secondary: #ffffff; --fg: #4a3728; --fg-muted: #8b7355; --accent: #e07a5f; --card: rgba(255, 255, 255, 0.9); --border: rgba(0,0,0,0.05); --glow: rgba(224, 122, 95, 0.1); --glass: rgba(0,0,0,0.02); }
+        [data-theme="neon"] { --bg: #0d0d0d; --bg-secondary: #1a1a1a; --fg: #ffffff; --fg-muted: #888888; --accent: #00ff88; --card: rgba(20, 20, 20, 0.8); --border: rgba(0, 255, 136, 0.2); --glow: rgba(0, 255, 136, 0.3); --glass: rgba(0,0,0,0.5); }
+        [data-theme="minimal"] { --bg: #fafafa; --bg-secondary: #ffffff; --fg: #171717; --fg-muted: #737373; --accent: #171717; --card: #ffffff; --border: #e5e5e5; --glow: rgba(0, 0, 0, 0.05); }
+        [data-theme="nature"] { --bg: #f0f5f0; --bg-secondary: #ffffff; --fg: #2d3a2d; --fg-muted: #5a6b5a; --accent: #4a7c59; --card: rgba(255, 255, 255, 0.9); --border: rgba(0,0,0,0.05); --glow: rgba(74, 124, 89, 0.1); }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Space Grotesk', sans-serif; background: var(--bg); color: var(--fg); min-height: 100vh; transition: background 0.3s, color 0.3s; }
+        body.no-animations * { animation: none !important; transition: none !important; }
+        
+        /* Background Pattern */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at 20% 20%, var(--glow) 0%, transparent 40%),
+                        radial-gradient(circle at 80% 80%, var(--glow) 0%, transparent 40%);
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        /* Layout */
+        .app-container { display: flex; position: relative; z-index: 1; }
+        .sidebar { width: 260px; height: 100vh; background: var(--bg-secondary); border-right: 1px solid var(--border); position: fixed; display: flex; flex-direction: column; z-index: 100; transition: transform 0.3s; }
+        .main-content { flex: 1; margin-left: 260px; padding: 2rem; min-height: 100vh; }
+        
+        /* Mobile */
+        .mobile-header { display: none; position: fixed; top: 0; left: 0; right: 0; height: 60px; background: var(--bg-secondary); border-bottom: 1px solid var(--border); align-items: center; justify-content: space-between; padding: 0 1rem; z-index: 90; }
+        .hamburger { width: 40px; height: 40px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--fg); }
+        .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 99; }
+        
+        @media (max-width: 768px) {
+            .mobile-header { display: flex; }
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.active { transform: translateX(0); }
+            .main-content { margin-left: 0; padding: 1rem; padding-top: 80px; }
+            .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr !important; }
+        }
+
+        /* Components */
+        .logo { font-size: 1.5rem; font-weight: 700; color: var(--accent); padding: 1.5rem; display: flex; align-items: center; gap: 0.5rem; border-bottom: 1px solid var(--border); }
+        .profile-section { padding: 1rem 1.5rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 0.75rem; }
+        .profile-avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--card); border: 2px solid var(--accent); display: flex; align-items: center; justify-content: center; font-weight: 600; color: var(--accent); overflow: hidden; }
+        .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        
+        .nav-item { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1.5rem; color: var(--fg-muted); cursor: pointer; transition: all 0.2s; border-left: 3px solid transparent; }
+        .nav-item:hover { background: var(--card); color: var(--fg); }
+        .nav-item.active { background: var(--glow); color: var(--accent); border-left-color: var(--accent); }
+        .nav-item svg { width: 18px; height: 18px; }
+
+        /* Modern Card Style */
+        .card { 
+            background: var(--card); 
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid var(--border); 
+            border-radius: 16px; 
+            padding: 1.5rem; 
+            transition: all 0.3s ease; 
+            position: relative;
+            overflow: hidden;
+        }
+        .card::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            opacity: 0.5;
+        }
+        .card:hover { 
+            transform: translateY(-4px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1); 
+            border-color: var(--accent);
+        }
+
+        /* Dashboard Specific Styles */
+        .welcome-banner {
+            grid-column: span 2;
+            background: linear-gradient(135deg, var(--accent), rgba(245, 158, 11, 0.5));
+            color: #000;
+            border-radius: 20px;
+            padding: 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .welcome-banner h1 { font-size: 2rem; margin-bottom: 0.5rem; }
+        .welcome-banner p { opacity: 0.9; }
+        .stat-card-icon {
+            width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-bottom: 1rem;
+        }
+        .stat-card-value { font-size: 2rem; font-weight: 700; line-height: 1; margin-bottom: 0.25rem; }
+        .stat-card-label { font-size: 0.85rem; color: var(--fg-muted); text-transform: uppercase; letter-spacing: 1px; }
+        
+        .grid { display: grid; gap: 1.5rem; }
+        .grid-2 { grid-template-columns: repeat(2, 1fr); }
+        .grid-3 { grid-template-columns: repeat(3, 1fr); }
+        .grid-4 { grid-template-columns: repeat(4, 1fr); }
+
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.5rem 1rem; font-size: 0.875rem; font-weight: 500; border-radius: 8px; cursor: pointer; transition: all 0.2s; border: none; font-family: inherit; }
+        .btn-primary { background: var(--accent); color: #000; }
+        .btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); }
+        .btn-secondary { background: var(--bg); color: var(--fg); border: 1px solid var(--border); }
+        .btn-danger { background: var(--danger); color: #fff; }
+        .btn-sm { padding: 0.35rem 0.75rem; font-size: 0.8rem; }
+
+        .form-group { margin-bottom: 1rem; }
+        .form-label { display: block; font-size: 0.85rem; color: var(--fg-muted); margin-bottom: 0.25rem; }
+        .form-input, .form-select { width: 100%; padding: 0.5rem 0.75rem; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; color: var(--fg); font-family: inherit; }
+        .form-input:focus, .form-select:focus { outline: none; border-color: var(--accent); }
+
+        .badge { padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.7rem; font-weight: 600; text-transform: uppercase; }
+        .badge-high { background: rgba(239, 68, 68, 0.2); color: #ef4444; }
+        .badge-medium { background: rgba(245, 158, 11, 0.2); color: #f59e0b; }
+        .badge-low { background: rgba(16, 185, 129, 0.2); color: #10b981; }
+
+        .section { display: none; }
+        .section.active { display: block; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 200; align-items: center; justify-content: center; padding: 1rem; }
+        .modal.active { display: flex; }
+        .modal-content { background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; width: 100%; max-width: 450px; max-height: 90vh; overflow-y: auto; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+
+        .progress-bar { height: 6px; background: var(--bg); border-radius: 3px; overflow: hidden; margin-top: 0.5rem; }
+        .progress-fill { height: 100%; background: var(--accent); transition: width 0.5s; }
+
+        .toggle { width: 44px; height: 24px; background: var(--bg); border-radius: 12px; cursor: pointer; position: relative; transition: background 0.3s; }
+        .toggle.active { background: var(--accent); }
+        .toggle::after { content: ''; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; background: var(--fg); border-radius: 50%; transition: transform 0.3s; }
+        .toggle.active::after { transform: translateX(20px); background: #000; }
+
+        /* Islamic Specific */
+        .hijri-date { background: var(--glow); color: var(--accent); padding: 0.5rem; text-align: center; border-radius: 8px; margin-bottom: 1rem; font-weight: 500; }
+        .prayer-item { display: flex; align-items: center; justify-content: space-between; padding: 0.75rem; background: var(--bg); border-radius: 8px; margin-bottom: 0.5rem; }
+        .prayer-check { width: 24px; height: 24px; border: 2px solid var(--border); border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+        .prayer-check.checked { background: var(--success); border-color: var(--success); }
+        .prayer-check.checked::after { content: '✓'; color: #fff; font-size: 12px; }
+        
+        .dhikr-display { text-align: center; padding: 2rem 0; }
+        .dhikr-count { font-size: 4rem; font-weight: 700; color: var(--accent); }
+        .dhikr-btn { width: 80px; height: 80px; border-radius: 50%; background: var(--accent); color: #000; font-size: 2rem; font-weight: 700; border: none; cursor: pointer; box-shadow: 0 0 20px var(--glow); }
+        
+        .pomodoro-time { font-size: 4rem; font-weight: 700; text-align: center; margin: 1rem 0; font-family: monospace; }
+        
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 0.75rem; text-align: left; border-bottom: 1px solid var(--border); }
+        th { font-size: 0.8rem; color: var(--fg-muted); font-weight: 500; }
+        
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+        .calendar-day { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; background: var(--bg); border-radius: 6px; cursor: pointer; font-size: 0.85rem; border: 1px solid transparent; }
+        .calendar-day:hover { border-color: var(--accent); }
+        .calendar-day.today { background: var(--accent); color: #000; font-weight: 600; }
+        .calendar-day.has-event { position: relative; }
+        .calendar-day.has-event::after { content: ''; position: absolute; bottom: 4px; width: 4px; height: 4px; background: var(--success); border-radius: 50%; }
+        
+        .task-check { width: 20px; height: 20px; border: 2px solid var(--border); border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+        .task-check.completed { background: var(--success); border-color: var(--success); }
+        .task-check.completed::after { content: '✓'; color: #fff; font-size: 12px; }
+
+        .theme-btn { padding: 0.5rem 1rem; border: 1px solid var(--border); background: var(--bg); color: var(--fg); border-radius: 6px; cursor: pointer; }
+        .theme-btn.active { border-color: var(--accent); background: var(--glow); color: var(--accent); }
+
+        /* Fasting Styles */
+        .fasting-card { margin-top: 1rem; border-left: 4px solid var(--accent); }
+        .fast-log-item { display: flex; justify-content: space-between; align-items: center; padding: 0.5rem 0; border-bottom: 1px solid var(--border); }
+    </style>
+</head>
+<body>
+
+    <!-- Mobile Header -->
+    <div class="mobile-header">
+        <button class="hamburger" onclick="toggleSidebar()">☰</button>
+        <div style="font-weight:600; color:var(--accent)">DayFlow</div>
+        <div style="width:40px"></div>
+    </div>
+    <div class="overlay" onclick="toggleSidebar()"></div>
+
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="logo">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                DayFlow
+            </div>
+            <div class="profile-section">
+                <div class="profile-avatar" id="profileAvatar"><span id="profileInitial">U</span></div>
+                <div>
+                    <div style="font-weight:600" id="profileName">User</div>
+                    <div style="font-size:0.8rem; color:var(--fg-muted)" id="currentDate"></div>
+                </div>
+            </div>
+            <nav style="flex:1; padding:0.5rem 0; overflow-y:auto;">
+                <div class="nav-item active" data-section="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg> Dashboard</div>
+                <div class="nav-item" data-section="tasks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg> Tasks</div>
+                <div class="nav-item" data-section="events"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Events</div>
+                <div class="nav-item" data-section="calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/></svg> Calendar</div>
+                <div class="nav-item" data-section="islamic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg> Islamic</div>
+                <div class="nav-item" data-section="study"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg> Study</div>
+                <div class="nav-item" data-section="sleep"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg> Sleep</div>
+                <div class="nav-item" data-section="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> Settings</div>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            
+            <!-- Dashboard -->
+            <section class="section active" id="sec-dashboard">
+                <div class="grid grid-4">
+                    <!-- Welcome Banner -->
+                    <div class="welcome-banner">
+                        <div>
+                            <h1 id="greeting">Good Morning</h1>
+                            <p id="dash-date-full">Loading date...</p>
+                        </div>
+                        <div style="font-size: 3rem; opacity: 0.5; font-weight: 700" id="dash-time">--:--</div>
+                    </div>
+
+                    <!-- Tasks Card -->
+                    <div class="card">
+                        <div class="stat-card-icon" style="background: rgba(59, 130, 246, 0.1); color: #3b82f6;">
+                            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                        </div>
+                        <div class="stat-card-value" id="dash-tasks">0</div>
+                        <div class="stat-card-label">Total Tasks</div>
+                        <div class="progress-bar"><div class="progress-fill" id="dash-task-prog" style="width:0%"></div></div>
+                    </div>
+
+                    <!-- Completed Card -->
+                    <div class="card">
+                        <div class="stat-card-icon" style="background: rgba(16, 185, 129, 0.1); color: #10b981;">
+                            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                        </div>
+                        <div class="stat-card-value" id="dash-complete">0</div>
+                        <div class="stat-card-label">Completed</div>
+                    </div>
+
+                    <!-- Events Card -->
+                    <div class="card">
+                        <div class="stat-card-icon" style="background: rgba(245, 158, 11, 0.1); color: #f59e0b;">
+                            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/></svg>
+                        </div>
+                        <div class="stat-card-value" id="dash-events">0</div>
+                        <div class="stat-card-label">Upcoming Events</div>
+                    </div>
+
+                    <!-- Prayers Card -->
+                    <div class="card">
+                        <div class="stat-card-icon" style="background: rgba(139, 92, 246, 0.1); color: #8b5cf6;">
+                            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        </div>
+                        <div class="stat-card-value" id="dash-prayers">0/5</div>
+                        <div class="stat-card-label">Prayers Today</div>
+                    </div>
+
+                    <!-- Study Card -->
+                    <div class="card">
+                        <div class="stat-card-icon" style="background: rgba(6, 182, 212, 0.1); color: #06b6d4;">
+                            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                        </div>
+                        <div class="stat-card-value" id="dash-study">0h</div>
+                        <div class="stat-card-label">Study Hours (Week)</div>
+                    </div>
+
+                    <!-- Sleep Card -->
+                    <div class="card">
+                        <div class="stat-card-icon" style="background: rgba(99, 102, 241, 0.1); color: #6366f1;">
+                            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                        </div>
+                        <div class="stat-card-value" id="dash-sleep">0h</div>
+                        <div class="stat-card-label">Sleep (Last Night)</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tasks -->
+            <section class="section" id="sec-tasks">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem">
+                    <h2>Tasks</h2>
+                    <button class="btn btn-primary" onclick="openModal('taskModal')">+ Add Task</button>
+                </div>
+                <div class="card">
+                    <div style="overflow-x:auto">
+                        <table>
+                            <thead><tr><th></th><th>Task</th><th>Due</th><th>Priority</th><th>Action</th></tr></thead>
+                            <tbody id="task-list"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Events -->
+            <section class="section" id="sec-events">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem">
+                    <h2>Events</h2>
+                    <button class="btn btn-primary" onclick="openModal('eventModal')">+ Add Event</button>
+                </div>
+                <div id="event-list"></div>
+            </section>
+
+            <!-- Calendar -->
+            <section class="section" id="sec-calendar">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem">
+                    <button class="btn btn-secondary" onclick="changeMonth(-1)"><</button>
+                    <h2 id="cal-month-year"></h2>
+                    <button class="btn btn-secondary" onclick="changeMonth(1)">></button>
+                </div>
+                <div class="card">
+                    <div class="calendar-grid" id="cal-grid"></div>
+                </div>
+                <div class="card" style="margin-top:1rem">
+                    <h3 id="selected-date-title">Select a date</h3>
+                    <div id="day-details"></div>
+                </div>
+            </section>
+
+            <!-- Islamic -->
+            <section class="section" id="sec-islamic">
+                <h2>Islamic Module</h2>
+                <div class="hijri-date" id="hijri-date">Loading date...</div>
+                
+                <div class="card" style="margin-bottom:1rem">
+                    <h3 style="margin-bottom:0.5rem">Daily Prayers</h3>
+                    <div id="prayer-list"></div>
+                </div>
+
+                <div class="grid grid-2">
+                    <div class="card">
+                        <h3 style="margin-bottom:0.5rem">Quran Tracker</h3>
+                        <div style="margin-bottom:0.5rem">Pages this week: <strong id="quran-pages">0</strong></div>
+                        <input type="number" class="form-input" id="quran-input" placeholder="Pages read today" style="margin-bottom:0.5rem">
+                        <button class="btn btn-primary btn-sm" onclick="logQuran()">Log</button>
+                    </div>
+                    <div class="card">
+                        <h3 style="margin-bottom:0.5rem">Dhikr Counter</h3>
+                        <div class="dhikr-display">
+                            <div class="dhikr-count" id="dhikr-count">0</div>
+                            <button class="dhikr-btn" onclick="incDhikr()">+</button>
+                            <button class="btn btn-secondary btn-sm" style="margin-top:0.5rem" onclick="resetDhikr()">Reset</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Fasting Module -->
+                <div class="card fasting-card">
+                    <h3 style="margin-bottom:1rem; display:flex; justify-content:space-between; align-items:center;">
+                        Fasting Tracker
+                        <button class="btn btn-primary btn-sm" onclick="openModal('fastModal')">Log Fast</button>
+                    </h3>
+                    <div id="fast-list">
+                        <!-- Fasts will be rendered here -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- Study -->
+            <section class="section" id="sec-study">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem">
+                    <h2>Study Tracker</h2>
+                    <button class="btn btn-primary" onclick="openModal('studyModal')">+ Log Session</button>
+                </div>
+                <div class="grid grid-3" id="subjects-grid"></div>
+                <div class="card" style="margin-top:1rem">
+                    <h3>Recent Sessions</h3>
+                    <div id="study-list"></div>
+                </div>
+            </section>
+
+            <!-- Sleep -->
+            <section class="section" id="sec-sleep">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem">
+                    <h2>Sleep Tracker</h2>
+                    <button class="btn btn-primary" onclick="openModal('sleepModal')">+ Log Sleep</button>
+                </div>
+                <div class="card">
+                    <div id="sleep-list"></div>
+                </div>
+            </section>
+
+            <!-- Settings -->
+            <section class="section" id="sec-settings">
+                <h2>Settings</h2>
+                
+                <div class="card" style="margin-bottom:1rem">
+                    <h3 style="margin-bottom:0.75rem">Profile</h3>
+                    <div class="form-group">
+                        <label class="form-label">Name</label>
+                        <input type="text" class="form-input" id="settings-name" placeholder="Your Name">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Avatar</label>
+                        <input type="file" id="settings-avatar" accept="image/*" onchange="uploadAvatar(event)">
+                    </div>
+                    <button class="btn btn-primary" onclick="saveSettings()">Save Profile</button>
+                </div>
+
+                <div class="card" style="margin-bottom:1rem">
+                    <h3 style="margin-bottom:0.75rem">Appearance</h3>
+                    <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:1rem">
+                        <button class="theme-btn active" onclick="setTheme('dark')" data-theme="dark">Dark</button>
+                        <button class="theme-btn" onclick="setTheme('light')" data-theme="light">Light</button>
+                        <button class="theme-btn" onclick="setTheme('pastel')" data-theme="pastel">Pastel</button>
+                        <button class="theme-btn" onclick="setTheme('neon')" data-theme="neon">Neon</button>
+                        <button class="theme-btn" onclick="setTheme('minimal')" data-theme="minimal">Minimal</button>
+                        <button class="theme-btn" onclick="setTheme('nature')" data-theme="nature">Nature</button>
+                    </div>
+                    <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center">
+                        <label class="form-label" style="margin:0">Accent:</label>
+                        <div style="display:flex; gap:0.25rem">
+                            <div style="width:24px; height:24px; background:#f59e0b; border-radius:4px; cursor:pointer" onclick="setAccent('#f59e0b')"></div>
+                            <div style="width:24px; height:24px; background:#3b82f6; border-radius:4px; cursor:pointer" onclick="setAccent('#3b82f6')"></div>
+                            <div style="width:24px; height:24px; background:#10b981; border-radius:4px; cursor:pointer" onclick="setAccent('#10b981')"></div>
+                            <div style="width:24px; height:24px; background:#ec4899; border-radius:4px; cursor:pointer" onclick="setAccent('#ec4899')"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-bottom:1rem">
+                    <h3 style="margin-bottom:0.75rem">Data Management</h3>
+                    <div style="display:flex; gap:0.5rem; flex-wrap:wrap">
+                        <button class="btn btn-secondary" onclick="exportData()">Export JSON</button>
+                        <label class="btn btn-secondary" style="cursor:pointer">
+                            Import JSON
+                            <input type="file" accept=".json" onchange="importData(event)" style="display:none">
+                        </label>
+                        <button class="btn btn-danger" onclick="resetData()">Reset All Data</button>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- Modals -->
+    <div class="modal" id="taskModal">
+        <div class="modal-content">
+            <div class="modal-header"><h3>Add Task</h3><button onclick="closeModal('taskModal')" style="background:none; border:none; color:var(--fg); font-size:1.5rem; cursor:pointer">×</button></div>
+            <input type="hidden" id="task-id">
+            <div class="form-group"><label class="form-label">Name</label><input type="text" class="form-input" id="task-name"></div>
+            <div class="form-group"><label class="form-label">Due Date</label><input type="date" class="form-input" id="task-date"></div>
+            <div class="form-group"><label class="form-label">Priority</label>
+                <select class="form-select" id="task-priority"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select>
+            </div>
+            <button class="btn btn-primary" style="width:100%" onclick="saveTask()">Save Task</button>
+        </div>
+    </div>
+
+    <div class="modal" id="eventModal">
+        <div class="modal-content">
+            <div class="modal-header"><h3>Add Event</h3><button onclick="closeModal('eventModal')" style="background:none; border:none; color:var(--fg); font-size:1.5rem; cursor:pointer">×</button></div>
+            <input type="hidden" id="event-id">
+            <div class="form-group"><label class="form-label">Name</label><input type="text" class="form-input" id="event-name"></div>
+            <div class="form-group"><label class="form-label">Date</label><input type="date" class="form-input" id="event-date"></div>
+            <div class="form-group"><label class="form-label">Time</label><input type="time" class="form-input" id="event-time"></div>
+            <button class="btn btn-primary" style="width:100%" onclick="saveEvent()">Save Event</button>
+        </div>
+    </div>
+
+    <div class="modal" id="studyModal">
+        <div class="modal-content">
+            <div class="modal-header"><h3>Log Study Session</h3><button onclick="closeModal('studyModal')" style="background:none; border:none; color:var(--fg); font-size:1.5rem; cursor:pointer">×</button></div>
+            <div class="form-group"><label class="form-label">Subject</label><input type="text" class="form-input" id="study-subject"></div>
+            <div class="form-group"><label class="form-label">Duration (minutes)</label><input type="number" class="form-input" id="study-duration"></div>
+            <button class="btn btn-primary" style="width:100%" onclick="saveStudy()">Log Session</button>
+        </div>
+    </div>
+
+    <div class="modal" id="sleepModal">
+        <div class="modal-content">
+            <div class="modal-header"><h3>Log Sleep</h3><button onclick="closeModal('sleepModal')" style="background:none; border:none; color:var(--fg); font-size:1.5rem; cursor:pointer">×</button></div>
+            <div class="form-group"><label class="form-label">Date</label><input type="date" class="form-input" id="sleep-date"></div>
+            <div class="form-group"><label class="form-label">Hours Slept</label><input type="number" step="0.5" class="form-input" id="sleep-hours"></div>
+            <button class="btn btn-primary" style="width:100%" onclick="saveSleep()">Log Sleep</button>
+        </div>
+    </div>
+
+    <!-- Fast Modal -->
+    <div class="modal" id="fastModal">
+        <div class="modal-content">
+            <div class="modal-header"><h3>Log Fast</h3><button onclick="closeModal('fastModal')" style="background:none; border:none; color:var(--fg); font-size:1.5rem; cursor:pointer">×</button></div>
+            <div class="form-group"><label class="form-label">Date</label><input type="date" class="form-input" id="fast-date"></div>
+            <div class="form-group"><label class="form-label">Type</label>
+                <select class="form-select" id="fast-type">
+                    <option value="Ramadan">Ramadan</option>
+                    <option value="Sunnah">Sunnah (Monday/Thursday)</option>
+                    <option value="Makeup">Makeup (Qada)</option>
+                    <option value="Voluntary">Voluntary (Nafl)</option>
+                    <option value="Ashura">Ashura</option>
+                    <option value="Arafah">Arafah</option>
+                </select>
+            </div>
+            <button class="btn btn-primary" style="width:100%" onclick="saveFast()">Save Fast</button>
+        </div>
+    </div>
+
+    <script>
+        // ===== DATA STORE =====
+        let data = {
+            profile: { name: 'User', avatar: '' },
+            tasks: [],
+            events: [],
+            prayers: {}, 
+            quran: { pages: 0, log: [] }, 
+            dhikr: 0,
+            fasts: [], // New: [{id, date, type}]
+            study: [], 
+            sleep: [], 
+            settings: { theme: 'dark', accent: '#f59e0b' }
+        };
+
+        // ===== INITIALIZATION =====
+        function init() {
+            loadFromStorage();
+            applyTheme();
+            renderDashboard();
+            renderTasks();
+            renderEvents();
+            renderCalendar();
+            renderPrayers();
+            renderStudy();
+            renderSleep();
+            renderFasts(); // New
+            updateProfileUI();
+            updateClock(); // New
+            
+            // Set default dates
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('task-date').value = today;
+            document.getElementById('event-date').value = today;
+            document.getElementById('sleep-date').value = today;
+            document.getElementById('fast-date').value = today; // New
+            
+            // Display current date
+            document.getElementById('currentDate').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+            document.getElementById('dash-date-full').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+
+            // Calculate Hijri (Approx)
+            calculateHijri();
+            
+            // Navigation
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.addEventListener('click', () => {
+                    document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+                    item.classList.add('active');
+                    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+                    document.getElementById('sec-' + item.dataset.section).classList.add('active');
+                    document.getElementById('sidebar').classList.remove('active');
+                    document.querySelector('.overlay').style.display = 'none';
+                });
+            });
+        }
+
+        // ===== STORAGE =====
+        function saveToStorage() {
+            localStorage.setItem('dayflow_data', JSON.stringify(data));
+        }
+
+        function loadFromStorage() {
+            const stored = localStorage.getItem('dayflow_data');
+            if (stored) {
+                data = JSON.parse(stored);
+                // Ensure new arrays exist for older saved data
+                if(!data.fasts) data.fasts = []; 
+            }
+        }
+
+        // ===== PROFILE & SETTINGS =====
+        function updateProfileUI() {
+            document.getElementById('profileName').textContent = data.profile.name;
+            document.getElementById('profileInitial').textContent = data.profile.name.charAt(0).toUpperCase();
+            document.getElementById('settings-name').value = data.profile.name;
+            if (data.profile.avatar) {
+                document.getElementById('profileAvatar').innerHTML = `<img src="${data.profile.avatar}" alt="Avatar">`;
+            }
+        }
+
+        function saveSettings() {
+            data.profile.name = document.getElementById('settings-name').value || 'User';
+            saveToStorage();
+            updateProfileUI();
+            alert('Settings saved!');
+        }
+
+        function uploadAvatar(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (evt) => {
+                    data.profile.avatar = evt.target.result;
+                    saveToStorage();
+                    updateProfileUI();
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function setTheme(theme) {
+            data.settings.theme = theme;
+            saveToStorage();
+            applyTheme();
+            document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
+            document.querySelector(`[data-theme="${theme}"]`).classList.add('active');
+        }
+
+        function setAccent(color) {
+            data.settings.accent = color;
+            saveToStorage();
+            applyTheme();
+        }
+
+        function applyTheme() {
+            document.documentElement.setAttribute('data-theme', data.settings.theme);
+            document.documentElement.style.setProperty('--accent', data.settings.accent);
+        }
+
+        // ===== DASHBOARD =====
+        function updateClock() {
+            const now = new Date();
+            const hours = now.getHours();
+            let greeting = "Good Morning";
+            if(hours >= 12 && hours < 17) greeting = "Good Afternoon";
+            else if(hours >= 17 && hours < 21) greeting = "Good Evening";
+            else if(hours >= 21 || hours < 5) greeting = "Good Night";
+
+            document.getElementById('greeting').textContent = `${greeting}, ${data.profile.name}`;
+            document.getElementById('dash-time').textContent = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+            
+            // Update every minute
+            setTimeout(updateClock, 60000);
+        }
+
+        function renderDashboard() {
+            // Tasks
+            const total = data.tasks.length;
+            const comp = data.tasks.filter(t => t.completed).length;
+            document.getElementById('dash-tasks').textContent = total;
+            document.getElementById('dash-complete').textContent = comp;
+            document.getElementById('dash-task-prog').style.width = total ? `${(comp/total)*100}%` : '0%';
+            
+            // Events
+            const today = new Date().toISOString().split('T')[0];
+            const upcoming = data.events.filter(e => e.date >= today).length;
+            document.getElementById('dash-events').textContent = upcoming;
+            
+            // Prayers
+            const prayed = data.prayers[today] ? data.prayers[today].length : 0;
+            document.getElementById('dash-prayers').textContent = `${prayed}/5`;
+            
+            // Study
+            const weekStudy = data.study.filter(s => {
+                const d = new Date(s.date);
+                const now = new Date();
+                const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+                return d >= weekAgo;
+            }).reduce((a, b) => a + b.duration, 0);
+            document.getElementById('dash-study').textContent = `${Math.round(weekStudy/60)}h`;
+            
+            // Sleep
+            const lastSleep = data.sleep.find(s => s.date <= today);
+            document.getElementById('dash-sleep').textContent = lastSleep ? `${lastSleep.hours}h` : '0h';
+        }
+
+        // ===== TASKS =====
+        function openModal(id) { document.getElementById(id).classList.add('active'); }
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+        function saveTask() {
+            const id = document.getElementById('task-id').value;
+            const task = {
+                id: id || Date.now().toString(),
+                name: document.getElementById('task-name').value,
+                date: document.getElementById('task-date').value,
+                priority: document.getElementById('task-priority').value,
+                completed: false
+            };
+            
+            if (id) {
+                const idx = data.tasks.findIndex(t => t.id === id);
+                task.completed = data.tasks[idx].completed;
+                data.tasks[idx] = task;
+            } else {
+                data.tasks.push(task);
+            }
+            
+            saveToStorage();
+            renderTasks();
+            renderDashboard();
+            closeModal('taskModal');
+            document.getElementById('task-name').value = '';
+            document.getElementById('task-id').value = '';
+        }
+
+        function toggleTask(id) {
+            const t = data.tasks.find(t => t.id === id);
+            t.completed = !t.completed;
+            saveToStorage();
+            renderTasks();
+            renderDashboard();
+        }
+
+        function deleteTask(id) {
+            if(confirm('Delete task?')) {
+                data.tasks = data.tasks.filter(t => t.id !== id);
+                saveToStorage();
+                renderTasks();
+                renderDashboard();
+            }
+        }
+
+        function renderTasks() {
+            const list = document.getElementById('task-list');
+            list.innerHTML = data.tasks.map(t => `
+                <tr>
+                    <td><div class="task-check ${t.completed ? 'completed' : ''}" onclick="toggleTask('${t.id}')"></div></td>
+                    <td style="text-decoration:${t.completed ? 'line-through' : 'none'}; color:${t.completed ? 'var(--fg-muted)' : 'var(--fg)'}">${t.name}</td>
+                    <td>${t.date}</td>
+                    <td><span class="badge badge-${t.priority}">${t.priority}</span></td>
+                    <td>
+                        <button class="btn btn-secondary btn-sm" onclick="editTask('${t.id}')">Edit</button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteTask('${t.id}')">Del</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function editTask(id) {
+            const t = data.tasks.find(t => t.id === id);
+            document.getElementById('task-id').value = t.id;
+            document.getElementById('task-name').value = t.name;
+            document.getElementById('task-date').value = t.date;
+            document.getElementById('task-priority').value = t.priority;
+            openModal('taskModal');
+        }
+
+        // ===== EVENTS =====
+        function saveEvent() {
+            const event = {
+                id: Date.now().toString(),
+                name: document.getElementById('event-name').value,
+                date: document.getElementById('event-date').value,
+                time: document.getElementById('event-time').value
+            };
+            data.events.push(event);
+            saveToStorage();
+            renderEvents();
+            renderDashboard();
+            renderCalendar();
+            closeModal('eventModal');
+            document.getElementById('event-name').value = '';
+        }
+
+        function deleteEvent(id) {
+            if(confirm('Delete event?')) {
+                data.events = data.events.filter(e => e.id !== id);
+                saveToStorage();
+                renderEvents();
+                renderDashboard();
+                renderCalendar();
+            }
+        }
+
+        function renderEvents() {
+            const container = document.getElementById('event-list');
+            const sorted = [...data.events].sort((a,b) => new Date(a.date) - new Date(b.date));
+            container.innerHTML = sorted.map(e => `
+                <div class="card" style="margin-bottom:0.5rem; display:flex; justify-content:space-between; align-items:center">
+                    <div>
+                        <strong>${e.name}</strong>
+                        <div style="font-size:0.8rem; color:var(--fg-muted)">${e.date} ${e.time || ''}</div>
+                    </div>
+                    <button class="btn btn-danger btn-sm" onclick="deleteEvent('${e.id}')">×</button>
+                </div>
+            `).join('');
+        }
+
+        // ===== CALENDAR =====
+        let calDate = new Date();
+
+        function renderCalendar() {
+            const year = calDate.getFullYear();
+            const month = calDate.getMonth();
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const today = new Date();
+            
+            document.getElementById('cal-month-year').textContent = calDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+            
+            let html = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d => `<div style="text-align:center; font-size:0.8rem; color:var(--fg-muted); padding:0.5rem">${d}</div>`).join('');
+            
+            for(let i=0; i<firstDay; i++) html += '<div></div>';
+            
+            for(let d=1; d<=daysInMonth; d++) {
+                const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+                const isToday = today.getFullYear()===year && today.getMonth()===month && today.getDate()===d;
+                const hasEvent = data.events.some(e => e.date === dateStr);
+                html += `<div class="calendar-day ${isToday ? 'today' : ''} ${hasEvent ? 'has-event' : ''}" onclick="showDay('${dateStr}')">${d}</div>`;
+            }
+            
+            document.getElementById('cal-grid').innerHTML = html;
+        }
+
+        function changeMonth(delta) {
+            calDate.setMonth(calDate.getMonth() + delta);
+            renderCalendar();
+        }
+
+        function showDay(dateStr) {
+            document.getElementById('selected-date-title').textContent = new Date(dateStr).toDateString();
+            const events = data.events.filter(e => e.date === dateStr);
+            const tasks = data.tasks.filter(t => t.date === dateStr);
+            
+            let html = '';
+            if(events.length) html += '<h4>Events</h4>' + events.map(e=>`<div>${e.name}</div>`).join('');
+            if(tasks.length) html += '<h4>Tasks</h4>' + tasks.map(t=>`<div>${t.name}</div>`).join('');
+            if(!html) html = '<p style="color:var(--fg-muted)">No events or tasks.</p>';
+            
+            document.getElementById('day-details').innerHTML = html;
+        }
+
+        // ===== ISLAMIC =====
+        function renderPrayers() {
+            const prayers = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+            const today = new Date().toISOString().split('T')[0];
+            const checked = data.prayers[today] || [];
+            
+            document.getElementById('prayer-list').innerHTML = prayers.map(p => `
+                <div class="prayer-item">
+                    <span>${p}</span>
+                    <div class="prayer-check ${checked.includes(p.toLowerCase()) ? 'checked' : ''}" onclick="togglePrayer('${p.toLowerCase()}')"></div>
+                </div>
+            `).join('');
+        }
+
+        function togglePrayer(p) {
+            const today = new Date().toISOString().split('T')[0];
+            if(!data.prayers[today]) data.prayers[today] = [];
+            
+            const idx = data.prayers[today].indexOf(p);
+            if(idx > -1) data.prayers[today].splice(idx, 1);
+            else data.prayers[today].push(p);
+            
+            saveToStorage();
+            renderPrayers();
+            renderDashboard();
+        }
+
+        function logQuran() {
+            const pages = parseInt(document.getElementById('quran-input').value);
+            if(pages > 0) {
+                data.quran.log.push({ date: new Date().toISOString().split('T')[0], pages });
+                data.quran.pages += pages;
+                saveToStorage();
+                updateQuranUI();
+                document.getElementById('quran-input').value = '';
+            }
+        }
+
+        function updateQuranUI() {
+            const weekAgo = new Date(); weekAgo.setDate(weekAgo.getDate()-7);
+            const weekPages = data.quran.log.filter(l => new Date(l.date) >= weekAgo).reduce((a,b) => a+b.pages, 0);
+            document.getElementById('quran-pages').textContent = weekPages;
+        }
+
+        function incDhikr() {
+            data.dhikr++;
+            document.getElementById('dhikr-count').textContent = data.dhikr;
+            saveToStorage();
+        }
+
+        function resetDhikr() {
+            data.dhikr = 0;
+            document.getElementById('dhikr-count').textContent = 0;
+            saveToStorage();
+        }
+
+        function calculateHijri() {
+            // Simplified approximation
+            const today = new Date();
+            const islamicEpoch = new Date(622, 6, 16); 
+            const diffDays = Math.floor((today - islamicEpoch) / (1000*60*60*24));
+            const islamicYear = Math.floor(diffDays / 354.366);
+            const islamicMonth = Math.floor((diffDays % 354.366) / 29.5);
+            document.getElementById('hijri-date').textContent = `Hijri Date (Approx): ${islamicYear} AH, Month ${islamicMonth + 1}`;
+        }
+
+        // ===== FASTING (NEW) =====
+        function saveFast() {
+            const fast = {
+                id: Date.now().toString(),
+                date: document.getElementById('fast-date').value,
+                type: document.getElementById('fast-type').value
+            };
+            data.fasts.push(fast);
+            saveToStorage();
+            renderFasts();
+            closeModal('fastModal');
+        }
+
+        function deleteFast(id) {
+            if(confirm('Remove this fast log?')) {
+                data.fasts = data.fasts.filter(f => f.id !== id);
+                saveToStorage();
+                renderFasts();
+            }
+        }
+
+        function renderFasts() {
+            const container = document.getElementById('fast-list');
+            const sorted = [...data.fasts].sort((a,b) => new Date(b.date) - new Date(a.date));
+            if(sorted.length === 0) {
+                container.innerHTML = '<p style="color:var(--fg-muted)">No fasts logged yet.</p>';
+                return;
+            }
+            container.innerHTML = sorted.map(f => `
+                <div class="fast-log-item">
+                    <div>
+                        <strong style="color:var(--accent)">${f.type}</strong>
+                        <div style="font-size:0.85rem; color:var(--fg-muted)">${f.date}</div>
+                    </div>
+                    <button class="btn btn-danger btn-sm" onclick="deleteFast('${f.id}')">×</button>
+                </div>
+            `).join('');
+        }
+
+        // ===== STUDY =====
+        function saveStudy() {
+            const session = {
+                id: Date.now().toString(),
+                date: new Date().toISOString().split('T')[0],
+                subject: document.getElementById('study-subject').value,
+                duration: parseInt(document.getElementById('study-duration').value)
+            };
+            data.study.push(session);
+            saveToStorage();
+            renderStudy();
+            renderDashboard();
+            closeModal('studyModal');
+            document.getElementById('study-subject').value = '';
+            document.getElementById('study-duration').value = '';
+        }
+
+        function renderStudy() {
+            const subjects = {};
+            data.study.forEach(s => {
+                if(!subjects[s.subject]) subjects[s.subject] = 0;
+                subjects[s.subject] += s.duration;
+            });
+            
+            document.getElementById('subjects-grid').innerHTML = Object.entries(subjects).map(([name, mins]) => `
+                <div class="card">
+                    <div class="card-title">${name}</div>
+                    <div class="card-value">${Math.round(mins/60)}h</div>
+                    <div class="progress-bar"><div class="progress-fill" style="width:${Math.min(100, (mins/60)*10)}%"></div></div>
+                </div>
+            `).join('') || '<div class="card">No subjects yet.</div>';
+            
+            const recent = [...data.study].reverse().slice(0, 5);
+            document.getElementById('study-list').innerHTML = recent.map(s => `
+                <div style="padding:0.5rem 0; border-bottom:1px solid var(--border); display:flex; justify-content:space-between">
+                    <span>${s.subject}</span>
+                    <span style="color:var(--fg-muted)">${s.duration}m on ${s.date}</span>
+                </div>
+            `).join('') || '<p style="color:var(--fg-muted)">No sessions logged.</p>';
+        }
+
+        // ===== SLEEP =====
+        function saveSleep() {
+            const log = {
+                id: Date.now().toString(),
+                date: document.getElementById('sleep-date').value,
+                hours: parseFloat(document.getElementById('sleep-hours').value)
+            };
+            data.sleep.push(log);
+            saveToStorage();
+            renderSleep();
+            renderDashboard();
+            closeModal('sleepModal');
+            document.getElementById('sleep-hours').value = '';
+        }
+
+        function renderSleep() {
+            const sorted = [...data.sleep].sort((a,b) => new Date(b.date) - new Date(a.date));
+            document.getElementById('sleep-list').innerHTML = sorted.slice(0, 7).map(s => `
+                <div style="padding:0.75rem 0; border-bottom:1px solid var(--border); display:flex; justify-content:space-between">
+                    <span>${s.date}</span>
+                    <strong>${s.hours}h</strong>
+                </div>
+            `).join('') || '<p style="color:var(--fg-muted)">No sleep logs.</p>';
+        }
+
+        // ===== EXPORT / IMPORT / RESET =====
+        function exportData() {
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'dayflow_backup.json';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function importData(e) {
+            const file = e.target.files[0];
+            if(!file) return;
+            const reader = new FileReader();
+            reader.onload = (evt) => {
+                try {
+                    const imported = JSON.parse(evt.target.result);
+                    if(confirm('This will replace all current data. Continue?')) {
+                        data = imported;
+                        saveToStorage();
+                        location.reload();
+                    }
+                } catch(err) {
+                    alert('Invalid file format.');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function resetData() {
+            if(confirm('Are you sure you want to delete ALL data? This cannot be undone.')) {
+                localStorage.removeItem('dayflow_data');
+                location.reload();
+            }
+        }
+
+        // ===== MOBILE =====
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+            document.querySelector('.overlay').style.display = document.getElementById('sidebar').classList.contains('active') ? 'block' : 'none';
+        }
+
+        // Start
+        init();
+    </script>
+</body>
+</html>
